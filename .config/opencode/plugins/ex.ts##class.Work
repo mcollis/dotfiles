@@ -1,7 +1,6 @@
 import { Plugin } from "@opencode/plugin"
 import { existsSync } from "node:fs"
 import { fileURLToPath } from "node:url"
-import { redactText } from "./secret-redactor.ts"
 
 // Generic bootstrap for OpenCode integrations shipped inside the `ex`
 // plugin submodule (shared with Claude Code/Codex — see
@@ -12,10 +11,6 @@ import { redactText } from "./secret-redactor.ts"
 // integration (context-checkpoint today, possibly others later) should
 // never require touching dotfiles again — only
 // ~/.agents/plugins/ex/integrations/opencode/.
-//
-// The one thing it does supply is `redact`: the checkpoint renderer sends
-// session text to a model through a path the secret-redactor session hooks do
-// not cover, so the same scrubber is handed in rather than duplicated.
 //
 // The import below must stay a literal relative path: OpenCode finds the files
 // a plugin depends on by scanning its import statements, and only watches and
@@ -38,6 +33,6 @@ export default Plugin.define({
     const createPlugin = mod.default
     if (typeof createPlugin !== "function") return
 
-    return createPlugin({ redact: redactText })(ctx)
+    return createPlugin()(ctx)
   },
 })

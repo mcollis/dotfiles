@@ -29,9 +29,13 @@ else
   want=absent
 fi
 
-# V2 migrates tui.json into cli.json on its first run; do not pre-empt that
-# migration by creating a file of our own.
-[[ -f "$CLI_JSON" ]] || exit 0
+# V2 migrates tui.json into cli.json on its first run, so leave a legacy
+# tui.json alone. With neither file present, start from a minimal V2 cli.json.
+if [[ ! -f "$CLI_JSON" ]]; then
+  [[ -f "$(dirname "$CLI_JSON")/tui.json" ]] && exit 0
+  mkdir -p "$(dirname "$CLI_JSON")"
+  printf '%s\n' '{ "$schema": "https://opencode.ai/v2/cli.json" }' >"$CLI_JSON"
+fi
 
 python3 - "$CLI_JSON" "$ENTRY" "$want" <<'PY'
 import json, os, sys, tempfile

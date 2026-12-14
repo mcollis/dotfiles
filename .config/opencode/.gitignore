@@ -1,7 +1,8 @@
 node_modules/
-plugins/herdr-agent-state.js
 cli.json
 /opencode.json
 /service.json
 /plugins/orca-opencode-status-tui/tui.js
 /plugins/orca-opencode-status.js
+/plugins/orca-opencode2-status.js
+/plugins/orca-opencode2-status-tui/

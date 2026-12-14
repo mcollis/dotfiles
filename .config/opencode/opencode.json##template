@@ -1,156 +1,160 @@
 {
   "$schema": "https://opencode.ai/config.json",
   "model": "google/gemini-4-neon",
-  "small_model": "amazon-bedrock/us.anthropic.claude-haiku-5-5",
-  "default_agent": "build",
+  "default_agent": "driver",
   "share": "disabled",
-  "agents": {
-    "plan": {
-      "model": "google/gemini-4-neon#high"
-    }
-  },
   "instructions": [
     "~/.agents/AGENTS.md"
   ],
-  "provider": {
+  "compaction": {
+    "keep": { "tokens": 25000 }
+  },
+  "media": {
+    "image": { "auto_resize": true, "max_width": 2000, "max_height": 2000 }
+  },
+  "providers": {
+    "google": {
+      "models": {
+        "gemini-4-neon": { "limit": { "context": 400000, "input": 400000 } }
+      }
+    },
     "amazon-bedrock": {
-      "options": { "region": "us-east-1" }
+      "settings": { "region": "us-east-1" },
+      "models": {
+        "openai.gpt-6.2-sol": { "limit": { "context": 250000, "input": 250000 } },
+        "openai.gpt-6.3-astra": { "limit": { "context": 250000, "input": 250000 } },
+        "us.anthropic.claude-sonnet-5-5": { "limit": { "context": 400000, "input": 400000 } },
+        "us.anthropic.claude-fable-5-2": { "limit": { "context": 400000, "input": 400000 } }
+      }
     }
   },
-  "permission": {
-    "bash": {
-      "*": "allow",
-      "rm *": "ask",
-      "rmdir *": "ask",
-      "unlink *": "ask",
-      "shred *": "ask",
-      "find * -delete*": "ask",
-      "find * -exec*": "ask",
-      "sh -c *": "ask",
-      "bash -c *": "ask",
-      "zsh -c *": "ask",
-      "sudo *": "ask",
-      "doas *": "ask",
-      "dd *": "ask",
-      "mkfs*": "ask",
-      "npm publish*": "ask",
-      "pnpm publish*": "ask",
-      "yarn npm publish*": "ask",
-      "cargo publish*": "ask",
-      "twine upload*": "ask",
-      "git commit*": "ask",
-      "git -C * commit*": "ask",
-      "git push*": "ask",
-      "git -C * push*": "ask",
-      "git rebase*": "ask",
-      "git -C * rebase*": "ask",
-      "git reset --hard*": "ask",
-      "git -C * reset --hard*": "ask",
-      "git clean*": "ask",
-      "git -C * clean*": "ask",
-      "git restore*": "ask",
-      "git -C * restore*": "ask",
-      "git checkout --*": "ask",
-      "git -C * checkout --*": "ask",
-      "git branch -D*": "ask",
-      "git -C * branch -D*": "ask",
-      "git branch -d*": "ask",
-      "git -C * branch -d*": "ask",
-      "git tag -d*": "ask",
-      "git tag --delete*": "ask",
-      "git -C * tag -d*": "ask",
-      "git -C * tag --delete*": "ask",
-      "git worktree*": "ask",
-      "git -C * worktree*": "ask",
-      "git worktree list*": "allow",
-      "git -C * worktree list*": "allow",
-      "yadm commit*": "ask",
-      "yadm push*": "ask",
-      "yadm rebase*": "ask",
-      "yadm reset --hard*": "ask",
-      "yadm clean*": "ask",
-      "yadm restore*": "ask",
-      "yadm checkout --*": "ask",
-      "yadm branch -D*": "ask",
-      "yadm branch -d*": "ask",
-      "yadm tag -d*": "ask",
-      "yadm tag --delete*": "ask",
+  "policies": [
+    { "action": "provider.use", "resource": "*", "effect": "deny" },
+    { "action": "provider.use", "resource": "google", "effect": "allow" },
+    { "action": "provider.use", "resource": "amazon-bedrock", "effect": "allow" },
+    { "action": "experimental.permission.save", "resource": "*", "effect": "deny" }
+  ],
+  "permissions": [
+    { "action": "shell", "resource": "*", "effect": "allow" },
+    { "action": "shell", "resource": "rm *", "effect": "ask" },
+    { "action": "shell", "resource": "rmdir *", "effect": "ask" },
+    { "action": "shell", "resource": "unlink *", "effect": "ask" },
+    { "action": "shell", "resource": "shred *", "effect": "ask" },
+    { "action": "shell", "resource": "find * -delete*", "effect": "ask" },
+    { "action": "shell", "resource": "find * -exec*", "effect": "ask" },
+    { "action": "shell", "resource": "sh -c *", "effect": "ask" },
+    { "action": "shell", "resource": "bash -c *", "effect": "ask" },
+    { "action": "shell", "resource": "zsh -c *", "effect": "ask" },
+    { "action": "shell", "resource": "sudo *", "effect": "ask" },
+    { "action": "shell", "resource": "doas *", "effect": "ask" },
+    { "action": "shell", "resource": "dd *", "effect": "ask" },
+    { "action": "shell", "resource": "mkfs*", "effect": "ask" },
+    { "action": "shell", "resource": "npm publish*", "effect": "ask" },
+    { "action": "shell", "resource": "pnpm publish*", "effect": "ask" },
+    { "action": "shell", "resource": "yarn npm publish*", "effect": "ask" },
+    { "action": "shell", "resource": "cargo publish*", "effect": "ask" },
+    { "action": "shell", "resource": "twine upload*", "effect": "ask" },
+    { "action": "shell", "resource": "git commit*", "effect": "ask" },
+    { "action": "shell", "resource": "git -C * commit*", "effect": "ask" },
+    { "action": "shell", "resource": "git push*", "effect": "ask" },
+    { "action": "shell", "resource": "git -C * push*", "effect": "ask" },
+    { "action": "shell", "resource": "git rebase*", "effect": "ask" },
+    { "action": "shell", "resource": "git -C * rebase*", "effect": "ask" },
+    { "action": "shell", "resource": "git reset --hard*", "effect": "ask" },
+    { "action": "shell", "resource": "git -C * reset --hard*", "effect": "ask" },
+    { "action": "shell", "resource": "git clean*", "effect": "ask" },
+    { "action": "shell", "resource": "git -C * clean*", "effect": "ask" },
+    { "action": "shell", "resource": "git restore*", "effect": "ask" },
+    { "action": "shell", "resource": "git -C * restore*", "effect": "ask" },
+    { "action": "shell", "resource": "git checkout --*", "effect": "ask" },
+    { "action": "shell", "resource": "git -C * checkout --*", "effect": "ask" },
+    { "action": "shell", "resource": "git branch -D*", "effect": "ask" },
+    { "action": "shell", "resource": "git -C * branch -D*", "effect": "ask" },
+    { "action": "shell", "resource": "git tag -d*", "effect": "ask" },
+    { "action": "shell", "resource": "git -C * tag -d*", "effect": "ask" },
+    { "action": "shell", "resource": "git tag --delete*", "effect": "ask" },
+    { "action": "shell", "resource": "git -C * tag --delete*", "effect": "ask" },
+    { "action": "shell", "resource": "git worktree*", "effect": "ask" },
+    { "action": "shell", "resource": "git -C * worktree*", "effect": "ask" },
+    { "action": "shell", "resource": "git worktree list*", "effect": "allow" },
+    { "action": "shell", "resource": "git -C * worktree list*", "effect": "allow" },
+    { "action": "shell", "resource": "ssh *git -C * push*", "effect": "ask" },
+    { "action": "shell", "resource": "ssh *git -C * commit*", "effect": "ask" },
+    { "action": "shell", "resource": "ssh *git -C * rebase*", "effect": "ask" },
+    { "action": "shell", "resource": "ssh *git -C * reset --hard*", "effect": "ask" },
+    { "action": "shell", "resource": "ssh *git push*", "effect": "ask" },
+    { "action": "shell", "resource": "ssh *git commit*", "effect": "ask" },
+    { "action": "shell", "resource": "ssh *git rebase*", "effect": "ask" },
+    { "action": "shell", "resource": "ssh *git reset --hard*", "effect": "ask" },
+    { "action": "shell", "resource": "ssh *rm *", "effect": "ask" },
+    { "action": "shell", "resource": "ssh *glab mr*", "effect": "ask" },
+    { "action": "shell", "resource": "yadm commit*", "effect": "ask" },
+    { "action": "shell", "resource": "yadm push*", "effect": "ask" },
+    { "action": "shell", "resource": "yadm rebase*", "effect": "ask" },
+    { "action": "shell", "resource": "yadm reset --hard*", "effect": "ask" },
+    { "action": "shell", "resource": "yadm clean*", "effect": "ask" },
+    { "action": "shell", "resource": "yadm restore*", "effect": "ask" },
+    { "action": "shell", "resource": "yadm checkout --*", "effect": "ask" },
+    { "action": "shell", "resource": "yadm branch -D*", "effect": "ask" },
+    { "action": "shell", "resource": "yadm tag -d*", "effect": "ask" },
+    { "action": "shell", "resource": "yadm tag --delete*", "effect": "ask" },
 {% if yadm.class == "Work" %}
-      "glab mr create*": "ask",
-      "glab mr merge*": "ask",
-      "glab mr close*": "ask",
-      "glab mr note create*": "ask",
-      "glab mr update*": "ask",
-      "glab issue create*": "ask",
-      "glab issue close*": "ask",
-      "glab issue update*": "ask",
-      "glab release create*": "ask",
-      "glab release delete*": "ask",
-      "glab api*": "allow",
-      "glab api* -X*": "ask",
-      "glab api* --method*": "ask",
-      "glab api* -f*": "ask",
-      "glab api* -F*": "ask",
-      "glab api* --raw-field*": "ask",
-      "glab api* --field*": "ask",
-      "glab api* --form*": "ask",
-      "glab api* --input*": "ask",
-      "glab api* -H*": "ask",
-      "glab api* --header*": "ask",
-      "glab api* --hostname*": "ask",
-      "*env *glab *": "ask",
-      "*unset *GITLAB_TOKEN*": "ask",
-      "*unset *GITLAB_ACCESS_TOKEN*": "ask",
-      "*unset *OAUTH_TOKEN*": "ask",
+    { "action": "shell", "resource": "glab mr create*", "effect": "ask" },
+    { "action": "shell", "resource": "glab mr merge*", "effect": "ask" },
+    { "action": "shell", "resource": "glab mr close*", "effect": "ask" },
+    { "action": "shell", "resource": "glab mr note create*", "effect": "ask" },
+    { "action": "shell", "resource": "glab mr update*", "effect": "ask" },
+    { "action": "shell", "resource": "glab issue create*", "effect": "ask" },
+    { "action": "shell", "resource": "glab issue close*", "effect": "ask" },
+    { "action": "shell", "resource": "glab issue update*", "effect": "ask" },
+    { "action": "shell", "resource": "glab release create*", "effect": "ask" },
+    { "action": "shell", "resource": "glab release delete*", "effect": "ask" },
+    { "action": "shell", "resource": "glab api*", "effect": "allow" },
+    { "action": "shell", "resource": "glab api* -X*", "effect": "ask" },
+    { "action": "shell", "resource": "glab api* --method*", "effect": "ask" },
+    { "action": "shell", "resource": "glab api* -f*", "effect": "ask" },
+    { "action": "shell", "resource": "glab api* -F*", "effect": "ask" },
+    { "action": "shell", "resource": "glab api* --raw-field*", "effect": "ask" },
+    { "action": "shell", "resource": "glab api* --field*", "effect": "ask" },
+    { "action": "shell", "resource": "glab api* --form*", "effect": "ask" },
+    { "action": "shell", "resource": "glab api* --input*", "effect": "ask" },
+    { "action": "shell", "resource": "glab api* -H*", "effect": "ask" },
+    { "action": "shell", "resource": "glab api* --header*", "effect": "ask" },
+    { "action": "shell", "resource": "glab api* --hostname*", "effect": "ask" },
+    { "action": "shell", "resource": "*env *glab *", "effect": "ask" },
+    { "action": "shell", "resource": "*unset *GITLAB_TOKEN*", "effect": "ask" },
+    { "action": "shell", "resource": "*unset *GITLAB_ACCESS_TOKEN*", "effect": "ask" },
+    { "action": "shell", "resource": "*unset *OAUTH_TOKEN*", "effect": "ask" },
+    { "action": "shell", "resource": "ssh *glab api* -X*", "effect": "ask" },
+    { "action": "shell", "resource": "ssh *glab api* --method*", "effect": "ask" },
+    { "action": "shell", "resource": "ssh *glab api* -f*", "effect": "ask" },
+    { "action": "shell", "resource": "ssh *glab api* -F*", "effect": "ask" },
+    { "action": "shell", "resource": "ssh *glab api* --field*", "effect": "ask" },
+    { "action": "shell", "resource": "ssh *glab api* --raw-field*", "effect": "ask" },
+    { "action": "shell", "resource": "ssh *glab api* --form*", "effect": "ask" },
+    { "action": "shell", "resource": "ssh *glab api* --input*", "effect": "ask" },
 {% endif %}
-      "gh pr create*": "ask",
-      "gh pr merge*": "ask",
-      "gh pr close*": "ask",
-      "gh pr review*": "ask",
-      "gh issue create*": "ask",
-      "gh issue close*": "ask",
-      "gh issue edit*": "ask",
-      "gh release create*": "ask",
-      "gh release delete*": "ask"
+    { "action": "shell", "resource": "gh pr create*", "effect": "ask" },
+    { "action": "shell", "resource": "gh pr merge*", "effect": "ask" },
+    { "action": "shell", "resource": "gh pr close*", "effect": "ask" },
+    { "action": "shell", "resource": "gh pr review*", "effect": "ask" },
+    { "action": "shell", "resource": "gh issue create*", "effect": "ask" },
+    { "action": "shell", "resource": "gh issue close*", "effect": "ask" },
+    { "action": "shell", "resource": "gh issue edit*", "effect": "ask" },
+    { "action": "shell", "resource": "gh release create*", "effect": "ask" },
+    { "action": "shell", "resource": "gh release delete*", "effect": "ask" }
+  ],
+  "agents": {
+    "plan": { "disabled": true },
+    "build": { "model": "google/gemini-4-neon" },
+    "explore": { "model": "amazon-bedrock/us.anthropic.claude-haiku-5-5" },
+    "general": {
+      "model": "amazon-bedrock/us.anthropic.claude-sonnet-5-5",
+      "permissions": [
+        { "action": "edit", "resource": "*", "effect": "deny" }
+      ]
     },
-    "external_directory": {
-      "/tmp/**": "allow",
-      "~/.claude/**": "allow",
-      "~/.local/share/direnv/**": "allow"
-    }
-  },
-  "lsp": {
-    "lua": {
-      "command": ["lua-language-server"],
-      "extensions": [".lua"]
-    },
-    "json": {
-      "command": ["vscode-json-language-server", "--stdio"],
-      "extensions": [".json"]
-    },
-    "toml": {
-      "command": ["taplo", "lsp", "stdio"],
-      "extensions": [".toml"]
-    },
-    "bash": {
-      "command": ["bash-language-server", "start"],
-      "extensions": [".sh", ".bash", ".zsh"]
-    },
-    "yaml": {
-      "command": ["yaml-language-server", "--stdio"],
-      "extensions": [".yaml", ".yml"]
-    },
-    "typescript": {
-      "command": ["typescript-language-server", "--stdio"],
-      "extensions": [".ts", ".tsx", ".js", ".jsx"]
-    },
-    "python": {
-      "command": ["pyright-langserver", "--stdio"],
-      "extensions": [".py"]
-    },
-    "go": {
-      "command": ["gopls"],
-      "extensions": [".go"]
-    }
+    "title": { "model": "amazon-bedrock/openai.gpt-6-luna" },
+    "summary": { "model": "amazon-bedrock/openai.gpt-6-luna" }
   }
 }

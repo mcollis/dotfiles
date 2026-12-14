@@ -1,8 +1,6 @@
 ---
-description: Plan a Jira ticket with Opus 5.5 high in a child session
-agent: plan
-model: amazon-bedrock/us.anthropic.claude-opus-5-5#high
-subagent: true
+description: Plan a Jira ticket and return the rendered ticket snapshot
+agent: driver
 ---
 
 Load the `plan-ticket` skill and follow it for: $ARGUMENTS
