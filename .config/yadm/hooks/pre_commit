@@ -6,9 +6,7 @@ while IFS= read -r path; do
     continue
   fi
   case "$path" in
-    .claude/CLAUDE.md|.claude/statusline.sh) ;;
     .claude/*) printf 'Refusing to commit application-owned state: %s\n' "$path" >&2; exit 1 ;;
-    .codex/AGENTS.md|.codex/rules/policy.rules##*) ;;
     .codex/*) printf 'Refusing to commit application-owned state: %s\n' "$path" >&2; exit 1 ;;
     .config/opencode/.gitignore|.config/opencode/opencode.json##*|.config/opencode/package.json|.config/opencode/package-lock.json|.config/opencode/tui.json|.config/opencode/plugins/aws-sso-auth.ts|.config/opencode/plugins/ex.ts##*|.config/opencode/plugins/ex-notices/tui.ts##*|.config/opencode/plugins/notify.ts|.config/opencode/plugins/plan-to-build.ts|.config/opencode/plugins/secret-redactor.ts|.config/opencode/tests/secret-redactor.test.mts|.config/opencode/tests/notify.test.mts|.config/opencode/lib/secret-redactor/*|.config/opencode/tests/*|.config/opencode/commands/*.md|.config/opencode/agents/*.md) ;;
     .config/opencode/*) printf 'Refusing to commit application-owned state: %s\n' "$path" >&2; exit 1 ;;

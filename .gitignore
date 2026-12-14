@@ -1,16 +1,10 @@
 # Application-owned state. Stable files are tracked explicitly below.
 /.claude/*
-!/.claude/CLAUDE.md
-!/.claude/statusline.sh
 /.codex/*
-!/.codex/AGENTS.md
-!/.codex/rules/
-!/.codex/rules/policy.rules
 /.agents/.skill-lock.json
 /.config/opencode/node_modules/
 /.config/opencode/plugins/ex.ts
 /.config/opencode/plugins/ex-notices/tui.ts
-/.config/opencode/plugins/herdr-agent-state.js
 /.config/opencode/skills
 /.config/yadm/config
 /.local/share/yadm/

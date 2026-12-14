@@ -36,9 +36,8 @@ yadm config local.class Work
 yadm bootstrap
 ```
 
-Bootstrap is idempotent. It applies yadm alternatives, seeds missing mutable
-Claude and Codex configuration. On Work machines it also initializes the EX and Depot submodules and reconciles
-the Claude and Codex EX plugin registrations.
+Bootstrap is idempotent. It applies yadm alternatives and configures OpenCode.
+On Work machines it also initializes the EX and Depot submodules.
 
 It intentionally does not install system packages, authenticate services, or run
 `npm ci`. Run these when applicable:
@@ -64,10 +63,9 @@ Do not run `yadm add .`, `yadm add -A`, or `yadm add --all` from `$HOME`.
 
 ## Agent Skills
 
-Shared standalone skills live in `~/.agents/skills`. Codex and OpenCode
-discover that directory natively. Claude owns `~/.claude/skills` and receives
-only an explicit `commit-message` link. EX and Depot bundle and register their
-own skills through their respective plugins and worktree hooks.
+Shared standalone skills live in `~/.agents/skills`, which OpenCode discovers
+natively. EX and Depot bundle and register their own skills through their
+respective plugins and worktree hooks.
 
 After receiving updates:
 
@@ -79,7 +77,7 @@ yadm bootstrap
 ## Orca
 
 Orca (the desktop ADE) is configured from the `ex` submodule's tracked project
-manifest, not from yadm directly — this repository is public, so no internal
+manifest, not from yadm directly: this repository is public, so no internal
 repo names, paths, or hook scripts live here. `yadm bootstrap` reconciles a
 running Orca on a Work machine, whether or not Orca itself runs there (its CLI
 bridge reaches a paired Orca app over the same connection this shell already
@@ -116,7 +114,6 @@ submodules, Orca configuration drift, and OpenCode dependency state.
 
 ## Local State
 
-Application-managed state remains outside yadm, including Claude/Codex sessions,
-OpenCode dependencies,
-Orca's own settings store, and Codex system skills. Credentials, SSH keys, AWS
+Application-managed state remains outside yadm, including OpenCode dependencies
+and Orca's own settings store. Credentials, SSH keys, AWS
 configuration, GitLab/Jira authentication, and other secrets are never tracked.

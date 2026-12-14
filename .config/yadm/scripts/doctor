@@ -33,8 +33,6 @@ else
 fi
 
 check_command "$YADM_BIN"
-check_command claude
-check_command codex
 check_command jq
 
 if is_work_machine; then
