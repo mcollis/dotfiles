@@ -376,7 +376,47 @@ if [ "$(sed -n '1p' "$hook_log")" = "$expected_hook_line" ] \
 else
   fail "post-workspace-sync.sh hook log mismatch (expected '$expected_hook_line' then 'exec', got: $(cat "$hook_log"))"
 fi
-rm -rf "$TMP/ws/.agents" "$TMP/wt1/hook-untracked.txt"
+rm -f "$TMP/wt1/hook-untracked.txt"
+
+# Hook receives lock-held flag, the actual run mode, and the actual resolved branches
+# (newline-delimited), including under --no-save where workspace.json is stale.
+cat > "$TMP/ws/.agents/hooks/post-workspace-sync.sh" <<HOOK
+#!/usr/bin/env bash
+set -euo pipefail
+printf '%s|%s|%s\n' "\${EX_WS_SYNC_LOCK_HELD:-}" "\${EX_WS_MODE:-}" "\$(printf '%s' "\${EX_WS_RESOLVED_BRANCHES-unset}" | paste -sd, -)" > "$hook_log"
+HOOK
+chmod +x "$TMP/ws/.agents/hooks/post-workspace-sync.sh"
+
+"$SYNC" --workspace "$TMP/ws" --only "FEAT-1,FEAT-2" --no-fetch >/dev/null
+only_line="$(cat "$hook_log")"
+"$SYNC" --workspace "$TMP/ws" --only FEAT-2 --no-fetch --no-save >/dev/null
+no_save_line="$(cat "$hook_log")"
+"$SYNC" --workspace "$TMP/ws" --base-only --no-fetch --no-save >/dev/null
+base_only_line="$(cat "$hook_log")"
+PATH="$TMP/mock-bin:$PATH" "$SYNC" --workspace "$TMP/ws" --all --no-fetch --no-save >/dev/null
+all_line="$(cat "$hook_log")"
+if [ "$only_line" = "1|only|user/test/FEAT-1,user/test/FEAT-2" ] \
+  && [ "$no_save_line" = "1|only|user/test/FEAT-2" ] \
+  && [ "$(jq -r '.selected | join(",")' "$ws_gd/workspace.json")" = "user/test/FEAT-1,user/test/FEAT-2" ] \
+  && [ "$base_only_line" = "1|base-only|" ] \
+  && [ "$all_line" = "1|all|user/test/FEAT-1,user/test/FEAT-2" ]; then
+  ok "post-workspace-sync.sh sees EX_WS_SYNC_LOCK_HELD, EX_WS_MODE, and actual EX_WS_RESOLVED_BRANCHES (incl. --no-save)"
+else
+  fail "hook env mismatch (only='$only_line' no-save='$no_save_line' base-only='$base_only_line' all='$all_line')"
+fi
+rm -rf "$TMP/ws/.agents"
+
+# --exec receives the same actual mode and resolved branches, not stale workspace.json.
+exec_env='printf "%s|%s|%s\n" "${EX_WS_SYNC_LOCK_HELD:-}" "${EX_WS_MODE:-}" "$(printf "%s" "${EX_WS_RESOLVED_BRANCHES-unset}" | paste -sd, -)" > "'"$hook_log"'"'
+"$SYNC" --workspace "$TMP/ws" --base-only --no-fetch --no-save --exec "$exec_env" >/dev/null
+exec_base_line="$(cat "$hook_log")"
+"$SYNC" --workspace "$TMP/ws" --only FEAT-2 --no-fetch --no-save --exec "$exec_env" >/dev/null
+exec_only_line="$(cat "$hook_log")"
+if [ "$exec_base_line" = "1|base-only|" ] && [ "$exec_only_line" = "1|only|user/test/FEAT-2" ]; then
+  ok "--exec sees actual EX_WS_MODE and EX_WS_RESOLVED_BRANCHES under --no-save"
+else
+  fail "--exec env mismatch (base-only='$exec_base_line' only='$exec_only_line')"
+fi
 
 # Test 14: Guard 1 + Guard 2 config registry and managed pre-commit hook creation.
 common_gd="$(git -C "$TMP/ws" rev-parse --git-common-dir)"

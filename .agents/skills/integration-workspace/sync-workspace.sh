@@ -871,6 +871,7 @@ if [ "${#INCLUDE_DIRTY[@]}" -gt 0 ]; then
   merge_options+=(--no-overwrite-ignore)
 fi
 merged_count=0
+MERGED_BRANCHES=()
 for branch in "${CHILDREN[@]+"${CHILDREN[@]}"}"; do
   if ! git -C "$WS" rev-parse --verify "$branch" >/dev/null 2>&1; then
     echo "WARN: branch not found, skipping: $branch" >&2
@@ -878,6 +879,7 @@ for branch in "${CHILDREN[@]+"${CHILDREN[@]}"}"; do
   fi
   if merge_output="$(git -C "$WS" merge --no-edit --quiet "${merge_options[@]+"${merge_options[@]}"}" "$branch" 2>&1)"; then
     merged_count=$((merged_count + 1))
+    MERGED_BRANCHES+=("$branch")
     continue
   fi
   if [ "${#INCLUDE_DIRTY[@]}" -gt 0 ] && [ ! -f "$WS_GIT_DIR/MERGE_HEAD" ]; then
@@ -896,6 +898,7 @@ for branch in "${CHILDREN[@]+"${CHILDREN[@]}"}"; do
   if [ -z "$unresolved" ]; then
     git -C "$WS" commit --no-edit --quiet
     merged_count=$((merged_count + 1))
+    MERGED_BRANCHES+=("$branch")
     continue
   fi
 
@@ -1000,10 +1003,14 @@ else
   update_synced_head_only
 fi
 
+resolved_branches="$(printf '%s\n' "${MERGED_BRANCHES[@]+"${MERGED_BRANCHES[@]}"}")"
+
 if [ -x "$WS/.agents/hooks/post-workspace-sync.sh" ]; then
-  EX_WS_DIRTY_MARKER="$DIRTY_MARKER" "$WS/.agents/hooks/post-workspace-sync.sh" "$WS" "$old_head"
+  EX_WS_SYNC_LOCK_HELD=1 EX_WS_MODE="$MODE" EX_WS_RESOLVED_BRANCHES="$resolved_branches" \
+    EX_WS_DIRTY_MARKER="$DIRTY_MARKER" "$WS/.agents/hooks/post-workspace-sync.sh" "$WS" "$old_head"
 fi
 
 if [ -n "$EXEC_CMD" ]; then
-  EX_WS_SYNC_LOCK_HELD=1 bash -c "$EXEC_CMD"
+  EX_WS_SYNC_LOCK_HELD=1 EX_WS_MODE="$MODE" EX_WS_RESOLVED_BRANCHES="$resolved_branches" \
+    bash -c "$EXEC_CMD"
 fi
