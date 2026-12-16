@@ -19,7 +19,7 @@
       }
     },
     "amazon-bedrock": {
-      "settings": { "region": "us-east-1" },
+      "settings": { "region": "us-east-1", "profile": "bedrock" },
       "models": {
         "openai.gpt-6.2-sol": { "limit": { "context": 250000, "input": 250000 } },
         "openai.gpt-6.3-astra": { "limit": { "context": 250000, "input": 250000 } },

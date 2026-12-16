@@ -16,8 +16,8 @@ import { promisify } from "node:util"
  * Plugin reloads and concurrent OpenCode processes each get their own module
  * state, so de-duplication lives on disk: one login per SSO session at a
  * time, and a cooldown after a failed or abandoned login so a broken session
- * can't open a browser tab on every check. `aws sso login` itself is left
- * untouched, so AWS still opens the browser and prints the URL.
+ * can't open a browser tab on every check. Login uses `--use-device-code`
+ * so it works headless (no localhost callback) and AWS prints the URL and code.
  */
 
 const CHECK_TIMEOUT_MS = 30_000
@@ -163,7 +163,7 @@ export function createEnsurer(deps: Deps) {
         if (await hasValidCredentials(deps, profileArgs)) return
         if (await inCooldown(deps, cooldown)) return
         try {
-          await deps.run("aws", ["sso", "login", ...profileArgs], { timeout: LOGIN_TIMEOUT_MS })
+          await deps.run("aws", ["sso", "login", "--use-device-code", ...profileArgs], { timeout: LOGIN_TIMEOUT_MS })
         } catch (err) {
           if (code(err) === "ENOENT") throw err
           await writeFile(cooldown, String(deps.now()))
