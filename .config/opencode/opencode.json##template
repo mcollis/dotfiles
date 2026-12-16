@@ -1,6 +1,6 @@
 {
   "$schema": "https://opencode.ai/config.json",
-  "model": "google/gemini-4-neon",
+  "model": "google/gemini-4-neon#medium",
   "default_agent": "driver",
   "share": "disabled",
   "instructions": [
@@ -24,7 +24,8 @@
         "openai.gpt-6.2-sol": { "limit": { "context": 250000, "input": 250000 } },
         "openai.gpt-6.3-astra": { "limit": { "context": 250000, "input": 250000 } },
         "us.anthropic.claude-sonnet-5-5": { "limit": { "context": 400000, "input": 400000 } },
-        "us.anthropic.claude-fable-5-2": { "limit": { "context": 400000, "input": 400000 } }
+        "us.anthropic.claude-fable-5-2": { "limit": { "context": 400000, "input": 400000 } },
+        "us.anthropic.claude-opus-5-5": { "limit": { "context": 400000, "input": 400000 } }
       }
     }
   },
@@ -146,7 +147,7 @@
   ],
   "agents": {
     "plan": { "disabled": true },
-    "build": { "model": "google/gemini-4-neon" },
+    "build": { "model": "google/gemini-4-neon#medium" },
     "explore": { "model": "amazon-bedrock/us.anthropic.claude-haiku-5-5" },
     "general": {
       "model": "amazon-bedrock/us.anthropic.claude-sonnet-5-5",
