@@ -7,25 +7,30 @@ import path from "node:path"
 import { promisify } from "node:util"
 
 /**
- * Ensures an AWS SSO session is active before OpenCode starts using the
+ * Ensures an AWS SSO session is active before OpenCode sends a request to the
  * built-in amazon-bedrock provider. That provider reads credentials via the
  * standard AWS credential chain and refreshes short-lived credentials on its
  * own, but it has no way to run `aws sso login` when the underlying SSO
  * session itself has expired.
  *
+ * The check runs on each `model.request`, and the credentials' `Expiration`
+ * is cached in memory so `aws` is only spawned again close to expiry.
+ *
  * Plugin reloads and concurrent OpenCode processes each get their own module
  * state, so de-duplication lives on disk: one login per SSO session at a
- * time, and a cooldown after a failed or abandoned login so a broken session
- * can't open a browser tab on every check. Login uses `--use-device-code`
- * so it works headless (no localhost callback) and AWS prints the URL and code.
+ * time (other processes wait for it), and a cooldown after a failed or
+ * abandoned login so a broken session can't open a browser tab on every
+ * request. On Linux, login uses a fixed `--redirect-port` so the callback can
+ * be forwarded to a browser on another machine.
  */
 
 const CHECK_TIMEOUT_MS = 30_000
 const LOGIN_TIMEOUT_MS = 5 * 60_000
 const LOCK_STALE_MS = LOGIN_TIMEOUT_MS + 30_000
-const COOLDOWN_MS = 30 * 60_000
-// Lapsed SSO sessions are noticed by re-checking now and then, not only at load.
-const RECHECK_MS = 30 * 60_000
+const COOLDOWN_MS = 2 * 60_000
+const REFRESH_MARGIN_MS = 15 * 60_000
+const LOCK_POLL_MS = 1_000
+const LINUX_REDIRECT_PORT = "29481"
 
 type Run = (cmd: string, args: string[], opts: { timeout: number }) => Promise<{ stdout?: unknown } | unknown>
 
@@ -35,6 +40,8 @@ export interface Deps {
   env: NodeJS.ProcessEnv
   pid: number
   now: () => number
+  sleep: (ms: number) => Promise<void>
+  platform: NodeJS.Platform
   isAlive: (pid: number) => boolean
   log: (msg: string) => void
 }
@@ -56,6 +63,8 @@ export function defaultDeps(): Deps {
     env: process.env,
     pid: process.pid,
     now: Date.now,
+    sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+    platform: process.platform,
     isAlive,
     log: (msg) => console.error(`[aws-sso-auth] ${msg}`),
   }
@@ -63,13 +72,12 @@ export function defaultDeps(): Deps {
 
 const code = (err: unknown) => (err as NodeJS.ErrnoException).code
 
-async function hasValidCredentials(deps: Deps, profileArgs: string[]): Promise<boolean> {
+function parseExpiration(out: unknown): number {
   try {
-    await deps.run("aws", ["configure", "export-credentials", ...profileArgs], { timeout: CHECK_TIMEOUT_MS })
-    return true
-  } catch (err) {
-    if (code(err) === "ENOENT") throw err
-    return false
+    const { Expiration } = JSON.parse(String((out as { stdout?: unknown })?.stdout ?? ""))
+    return Date.parse(Expiration) || 0
+  } catch {
+    return 0
   }
 }
 
@@ -146,31 +154,63 @@ async function acquireLock(deps: Deps, file: string): Promise<(() => Promise<voi
 }
 
 export function createEnsurer(deps: Deps) {
+  let validUntilMs = 0
+
+  async function hasValidCredentials(profileArgs: string[]): Promise<boolean> {
+    try {
+      const out = await deps.run("aws", ["configure", "export-credentials", ...profileArgs], {
+        timeout: CHECK_TIMEOUT_MS,
+      })
+      validUntilMs = parseExpiration(out)
+      return true
+    } catch (err) {
+      if (code(err) === "ENOENT") throw err
+      validUntilMs = 0
+      return false
+    }
+  }
+
+  // Another process holds the login lock: wait for it to finish, then either
+  // see its result or take the lock ourselves if it was released without one.
+  async function waitForLock(lock: string, cooldown: string, profileArgs: string[]) {
+    const deadline = deps.now() + LOGIN_TIMEOUT_MS
+    while (deps.now() < deadline) {
+      await deps.sleep(LOCK_POLL_MS)
+      if (await hasValidCredentials(profileArgs)) return
+      if (await inCooldown(deps, cooldown)) return
+      const release = await acquireLock(deps, lock)
+      if (release) return release
+    }
+  }
+
   async function ensureSession() {
+    if (deps.now() < validUntilMs - REFRESH_MARGIN_MS) return
     const profile = deps.env.AWS_PROFILE
     const profileArgs = profile ? ["--profile", profile] : []
     try {
-      if (await hasValidCredentials(deps, profileArgs)) return
+      if (await hasValidCredentials(profileArgs)) return
       await mkdir(deps.dir, { recursive: true })
       const key = path.join(deps.dir, await sessionKey(deps, profileArgs))
       const cooldown = `${key}.cooldown`
       if (await inCooldown(deps, cooldown)) return
 
-      const release = await acquireLock(deps, `${key}.lock`)
+      const lock = `${key}.lock`
+      const release = (await acquireLock(deps, lock)) ?? (await waitForLock(lock, cooldown, profileArgs))
       if (!release) return
       try {
         // Another instance may have finished (or failed) while we waited on the lock.
-        if (await hasValidCredentials(deps, profileArgs)) return
+        if (await hasValidCredentials(profileArgs)) return
         if (await inCooldown(deps, cooldown)) return
+        const redirect = deps.platform === "linux" ? ["--redirect-port", LINUX_REDIRECT_PORT] : []
         try {
-          await deps.run("aws", ["sso", "login", "--use-device-code", ...profileArgs], { timeout: LOGIN_TIMEOUT_MS })
+          await deps.run("aws", ["sso", "login", ...redirect, ...profileArgs], { timeout: LOGIN_TIMEOUT_MS })
         } catch (err) {
           if (code(err) === "ENOENT") throw err
           await writeFile(cooldown, String(deps.now()))
           deps.log(`sso login failed: ${err}`)
           return
         }
-        if (!(await hasValidCredentials(deps, profileArgs))) await writeFile(cooldown, String(deps.now()))
+        if (!(await hasValidCredentials(profileArgs))) await writeFile(cooldown, String(deps.now()))
       } finally {
         await release()
       }
@@ -191,13 +231,9 @@ export function createEnsurer(deps: Deps) {
 
 export default Plugin.define({
   id: "aws-sso-auth",
-  setup() {
+  async setup(ctx) {
     const ensureOnce = createEnsurer(defaultDeps())
-    // Login can wait minutes on a browser, so it must not hold plugin
-    // activation (and with it every other plugin's readiness) hostage.
-    void ensureOnce()
-    const timer = setInterval(() => void ensureOnce(), RECHECK_MS)
-    timer.unref?.()
-    return () => clearInterval(timer)
+    const hook = await ctx.session.hook("model.request", () => ensureOnce(), { providerID: "amazon-bedrock" })
+    return () => hook.dispose()
   },
 })
