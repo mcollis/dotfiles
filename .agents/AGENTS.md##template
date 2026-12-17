@@ -107,6 +107,11 @@ When available and appropriate:
   stored credentials solely to create its private review snippet during an
   explicitly confirmed initialization (`persist.py init --confirmed`); every
   other operation uses the ambient token or plain `git`.
+  Prefer typed `glab` subcommands (`glab mr view --comments`, `glab mr note
+  list`, `glab mr list`, `glab mr diff`, `glab mr approvers`, each with `-R`)
+  or GitLab MCP over raw `glab api`; use `glab api` only when no subcommand
+  covers the operation. Keep GitLab calls standalone rather than wrapped in
+  large shell loops.
 - Use the Jira CLI (`jira-cli`, or `jira` if that is what's installed) with `--plain` for non-interactive Jira operations.
 - For Figma links, use the Figma REST API with the ambient `FIGMA_TOKEN`,
   passed only as an `X-Figma-Token` header; never print it. Take the file key
