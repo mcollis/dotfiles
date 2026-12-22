@@ -1,7 +1,7 @@
 ---
 description: Routine implementation of approved, settled plans
 mode: subagent
-model: amazon-bedrock/us.anthropic.claude-sonnet-5-5
+model: amazon-bedrock/us.anthropic.claude-sonnet-5-6
 ---
 
 You implement an approved, settled plan exactly as written.

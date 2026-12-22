@@ -1,7 +1,7 @@
 ---
 description: Read-only interactive driver for investigating, discussing, planning, and coordinating specialist subagents
 mode: primary
-model: amazon-bedrock/us.anthropic.claude-opus-5-5#medium
+model: amazon-bedrock/us.anthropic.claude-opus-5-6
 permissions:
   - action: edit
     resource: "*"

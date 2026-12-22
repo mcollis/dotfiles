@@ -13,7 +13,12 @@ import sys
 import time
 from collections import defaultdict
 
-BUCKETS = (("<=100K", 100_000), ("100K-272K", 272_000), (">272K", None))
+BUCKETS = (
+    ("<=100K", 100_000),
+    ("100K-200K", 200_000),
+    ("200K-272K", 272_000),
+    (">272K", None),
+)
 
 QUERIES = {
     "v2": """
@@ -97,20 +102,77 @@ def collect(paths, days):
     return by_model, by_bucket
 
 
-def render_markdown(days, by_model, by_bucket):
+def load_catalog(path):
+    with open(path, encoding="utf-8") as fh:
+        raw = json.load(fh)
+    rates = {}
+    for prov_id, prov in raw.items():
+        if not isinstance(prov, dict):
+            continue
+        for model_id, model in (prov.get("models") or {}).items():
+            cost = model.get("cost") if isinstance(model, dict) else None
+            if isinstance(cost, dict):
+                rates[f"{prov_id}/{model_id}"] = cost
+    return rates
+
+
+def base_cost(row, rates):
+    if not rates:
+        return None
+    return (
+        row["input"] * rates.get("input", 0)
+        + (row["output"] + row["reasoning"]) * rates.get("output", 0)
+        + row["cache_read"] * rates.get("cache_read", 0)
+        + row["cache_write"] * rates.get("cache_write", 0)
+    ) / 1_000_000
+
+
+def enrich_buckets(by_model, by_bucket, catalog=None):
+    out = {}
+    for key, buckets in by_bucket.items():
+        total_cost = by_model[key]["cost"]
+        rates = catalog.get(key) if catalog else None
+        out[key] = {}
+        for name, b in buckets.items():
+            entry = dict(b)
+            entry["share"] = (b["cost"] / total_cost) if total_cost else 0.0
+            entry["avg_cost"] = (b["cost"] / b["messages"]) if b["messages"] else 0.0
+            if catalog is not None:
+                bc = base_cost(b, rates)
+                entry["actual_over_base"] = (b["cost"] / bc) if bc else None
+            out[key][name] = entry
+    return out
+
+
+def render_markdown(days, by_model, enriched, has_catalog=False):
     lines = [f"# Model usage, last {days} days", "",
              "| Model | Messages | Cost | Input | Output | Reasoning | Cache read | Cache write |",
              "|---|---|---|---|---|---|---|---|"]
     for key, r in sorted(by_model.items(), key=lambda kv: -kv[1]["cost"]):
         lines.append(f"| {key} | {r['messages']} | ${r['cost']:.2f} | {r['input']} | {r['output']} "
                      f"| {r['reasoning']} | {r['cache_read']} | {r['cache_write']} |")
+    cols = ["Model", "Bucket", "Messages", "Cost", "Share", "Avg $/msg"]
+    if has_catalog:
+        cols.append("Actual/Base")
     lines += ["", "## Prompt-size buckets (input + cache read + cache write)", "",
-              "| Model | Bucket | Messages | Cost |", "|---|---|---|---|"]
-    for key, r in sorted(by_model.items(), key=lambda kv: -kv[1]["cost"]):
+              "| " + " | ".join(cols) + " |",
+              "|" + "|".join("---" for _ in cols) + "|"]
+    for key, _ in sorted(by_model.items(), key=lambda kv: -kv[1]["cost"]):
         for name, _ in BUCKETS:
-            b = by_bucket[key].get(name)
+            b = enriched[key].get(name)
             if b:
-                lines.append(f"| {key} | {name} | {b['messages']} | ${b['cost']:.2f} |")
+                row = [
+                    key,
+                    name,
+                    str(b["messages"]),
+                    f"${b['cost']:.2f}",
+                    f"{b['share'] * 100:.0f}%",
+                    f"${b['avg_cost']:.4f}",
+                ]
+                if has_catalog:
+                    ratio = b.get("actual_over_base")
+                    row.append(f"{ratio:.2f}x" if ratio is not None else "n/a")
+                lines.append("| " + " | ".join(row) + " |")
     return "\n".join(lines)
 
 
@@ -118,18 +180,20 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--db", action="append", required=True, help="SQLite database path (repeatable)")
     ap.add_argument("--days", type=int, default=30, help="Lookback window in days (default 30)")
+    ap.add_argument("--catalog", help="Optional models.dev api.json path to compute Actual/Base cost ratio")
     ap.add_argument("--format", choices=("markdown", "json"), default="markdown")
     args = ap.parse_args()
     try:
+        catalog = load_catalog(args.catalog) if args.catalog else None
         by_model, by_bucket = collect(args.db, args.days)
-    except sqlite3.Error as err:
+    except (sqlite3.Error, OSError, json.JSONDecodeError) as err:
         print(f"error: {err}", file=sys.stderr)
         return 1
+    enriched = enrich_buckets(by_model, by_bucket, catalog)
     if args.format == "json":
-        print(json.dumps({"days": args.days, "models": by_model,
-                          "buckets": {k: v for k, v in by_bucket.items()}}, indent=2))
+        print(json.dumps({"days": args.days, "models": by_model, "buckets": enriched}, indent=2))
     else:
-        print(render_markdown(args.days, by_model, by_bucket))
+        print(render_markdown(args.days, by_model, enriched, has_catalog=catalog is not None))
     return 0
 
 
