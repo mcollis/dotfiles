@@ -27,7 +27,7 @@ release/main integration     (top-level: --no-parent, branch release-main-integr
 
 ## 1. Create a Workspace and Attach Children
 
-Pass `--setup run` when creating worktrees so repository setup hooks run automatically.
+Pass `--setup run` when creating worktrees so repository setup hooks run automatically. Pass `--agent <agent>` when attaching an agent at creation so Orca opens the agent surface instead of a blank terminal tab.
 
 ### Create the parent workspace
 
@@ -35,7 +35,7 @@ Pass `--setup run` when creating worktrees so repository setup hooks run automat
    ```bash
    orca worktree create [--environment <env>] --repo id:<repoId> \
      --name release-main-integration --branch release-main-integration \
-     --base-branch origin/release/main --no-parent --setup run --json
+     --base-branch origin/release/main --no-parent [--agent <agent>] --setup run --json
    ```
    For a multi-branch feature workspace, use a feature name and branch such as `--name feature-auth --branch feature-auth-integration`.
 2. Set the sidebar display name:
@@ -58,7 +58,7 @@ Pass `--setup run` when creating worktrees so repository setup hooks run automat
   orca worktree create [--environment <env>] --repo id:<repoId> \
     --name feat-login --branch feat/login \
     --base-branch origin/release/main --parent-worktree <parent-selector> \
-    --setup run --json
+    [--agent <agent>] --setup run --json
   ```
 - **Re-parent an existing standalone worktree:**
   ```bash
