@@ -325,8 +325,9 @@ case "$1 $2" in
     printf 'handshake noise\n{"result":{"worktree":{"worktreeId":"r1::ws","childWorktreeIds":["r1::wt1","r1::wt2","r1::arch"]}}}\n'
     ;;
   "worktree ps")
+    if [ -n "${MOCK_PS:-}" ]; then printf '%s\n' "$MOCK_PS"; exit; fi
     cat <<'JSON'
-{"result":{"worktrees":[
+{"ok":true,"result":{"worktrees":[
   {"worktreeId":"r1::wt1","branch":"refs/heads/user/test/FEAT-1","isArchived":false},
   {"worktreeId":"r1::wt2","branch":"refs/heads/user/test/FEAT-2","isArchived":false},
   {"worktreeId":"r1::arch","branch":"refs/heads/user/test/FEAT-ARCHIVED","isArchived":true}
@@ -347,6 +348,20 @@ if [ "$(cat "$TMP/ws/a.txt")" = "from-wt1" ] \
 else
   fail "mocked-orca --all failed ($out)"
 fi
+
+head_before_bad="$(git -C "$TMP/ws" rev-parse HEAD)"
+for bad in '{"ok":false,"result":{"worktrees":[]}}' '{"ok":true,"result":{"truncated":true,"worktrees":[]}}'; do
+  set +e
+  out="$(MOCK_PS="$bad" PATH="$TMP/mock-bin:$PATH" "$SYNC" --workspace "$TMP/ws" --base origin/release/main --all --no-fetch 2>&1)"
+  rc=$?
+  set -e
+  if [ "$rc" -eq 1 ] && [ "$(git -C "$TMP/ws" rev-parse HEAD)" = "$head_before_bad" ] \
+    && printf '%s' "$out" | grep -Fq 'unsuccessful or truncated'; then
+    ok "--all fails closed: $bad"
+  else
+    fail "--all did not fail closed for $bad (rc=$rc out=$out)"
+  fi
+done
 
 # Test 13: Optional .agents/hooks/post-workspace-sync.sh hook is skipped when absent
 # and invoked with <ws-path>, <old_head>, and EX_WS_DIRTY_MARKER (before --exec) when executable.

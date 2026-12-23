@@ -700,6 +700,10 @@ case "$MODE" in
       exit 1
     fi
     PS_JSON="$("$ORCA_BIN" worktree ps --environment "$ORCA_ENV" --json | awk '/^\{/{p=1} p')"
+    if ! jq -se 'length == 1 and .[0].ok == true and .[0].result.truncated != true' <<<"$PS_JSON" >/dev/null 2>&1; then
+      echo "ERROR: --all got an unsuccessful or truncated orca worktree ps answer." >&2
+      exit 1
+    fi
     WS_JSON="$("$ORCA_BIN" worktree show --environment "$ORCA_ENV" --worktree "$ORCA_WT" --json | awk '/^\{/{p=1} p')"
     discovered_all="$(
       jq -rn --argjson ws "$WS_JSON" --argjson ps "$PS_JSON" '
