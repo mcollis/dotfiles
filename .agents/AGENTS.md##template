@@ -47,7 +47,17 @@ the checks and delivery actions the user authorized.
   user to resolve.
 - Match design structure with built-in components, design tokens, and simple
   styles; accept small visual differences rather than adding pixel-perfect
-  hacks.
+  hacks; lay out with the standard layout properties the surrounding code uses
+  rather than pixel nudges or `calc` offsets.
+- Write declarative, readable code: early returns and small named helpers over
+  nested ternaries, long imperative loops, and needless wrappers or
+  memoization.
+- Follow the surrounding file and the repo's convention files for naming,
+  structure, placement, and styling idioms; do not introduce an idiom the file
+  does not use.
+- Add tests only when the plan names them, limited to the changed behavior and
+  in the area's existing test pattern; do not start testing an area that has
+  none without asking.
 
 # Response Style
 
@@ -77,6 +87,8 @@ tradeoffs; never narrate code or restate a symbol's name. Messages and replies
 should state the change, decision, action, result, and relevant reason directly,
 without boilerplate or exhaustive diff narration. Prefer one sentence; expand
 only when necessary to preserve useful context.
+In text drafted in the user's name (commit and MR text, review replies, ticket
+comments, chat or email drafts), never use em dashes or cite commit SHAs.
 
 # Confidence
 
