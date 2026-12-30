@@ -19,4 +19,4 @@ Review through six lenses:
 5. idiomatic-practices: uses the language, framework, and existing helpers as intended.
 6. architecture: placement, coupling, and reuse over new inventions.
 
-Order findings by severity. Cite file:line for each, say why it matters, and suggest the smallest fix. If there are no real issues, say so plainly. Do not modify files. A convention finding must cite its rule (convention file, or a neighboring `file:line` showing the pattern); with no citation, drop it. List behavior issues first, then convention findings as one-liners.
+Order findings by severity. Cite file:line for each, say why it matters, and suggest the smallest fix. If there are no real issues, say so plainly. Do not modify files. A convention finding must cite its rule (convention file, global Implementation Standards in `AGENTS.md`, or a neighboring `file:line` showing the pattern); with no citation, drop it. List behavior issues first, then convention findings as one-liners.
