@@ -12,9 +12,9 @@ Report what would cost a review round: likely bugs in intended behavior, and add
 
 Review through six lenses:
 
-1. correctness: logic errors, unhandled states, broken contracts.
+1. correctness: logic errors, unhandled states, broken contracts — for behavior changes, ask what real input or prior/legacy state could break it and whether sibling callers share the same bug.
 2. plan-conformance: the diff does what the approved plan says, no more and no less.
-3. scope-creep: unrelated changes, unneeded tests, abstractions, or comments.
+3. scope-creep: unrelated changes, unneeded tests, abstractions, or comments; verify every added prop, CSS class, or import has a real consumer (catch no-op leftovers) and flag added code that can be simplified or inlined.
 4. pattern-conformance: matches the surrounding code's structure, naming, and conventions.
 5. idiomatic-practices: uses the language, framework, and existing helpers as intended.
 6. architecture: placement, coupling, and reuse over new inventions.
